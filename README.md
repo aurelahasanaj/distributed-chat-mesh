@@ -1,57 +1,206 @@
-# Distributed Chat Mesh – version i përmirësuar
+# Distributed Chat Mesh
 
-Ky projekt demonstron 3 Chat Node në C# që komunikojnë me TCP në rrjet mesh, plus klient web real-time me WebSocket.
+Distributed Chat Mesh është një aplikacion demonstrues në C#/.NET që simulon komunikim real-time ndërmjet disa nyjeve në një rrjet mesh. Projekti përdor TCP për komunikimin ndërmjet node-ve dhe WebSocket për komunikimin me klientin web.
 
-## Si me e nis
+## Përshkrimi i projektit
 
-Në PowerShell:
+Projekti përmban 3 chat node: **Node A**, **Node B** dhe **Node C**. Secili node mund të pranojë klientë web, të dërgojë mesazhe në rrjet dhe të sinkronizohet me node-t e tjera.
+
+Qëllimi i projektit është të demonstrojë koncepte të sistemeve të shpërndara si:
+
+* komunikimi TCP ndërmjet node-ve;
+* komunikimi real-time me WebSocket;
+* mesh topology;
+* flooding i mesazheve pa duplikime;
+* consistent hashing për ndarjen e dhomave;
+* detektimi i dështimit të node-ve;
+* anti-entropy synchronization;
+* network partition dhe rikthim pas sinkronizimit;
+* rate limiting dhe stress testing.
+
+## Teknologjitë e përdorura
+
+* C#
+* .NET
+* TCP sockets
+* WebSocket
+* HTML, CSS dhe JavaScript
+* PowerShell scripts
+
+## Struktura e projektit
+
+```text
+DistributedChatMesh
+├── ChatNode
+│   ├── Program.cs
+│   ├── ChatNode.csproj
+│   └── wwwroot
+│       └── index.html
+├── scripts
+│   ├── run-node-a.ps1
+│   ├── run-node-b.ps1
+│   ├── run-node-c.ps1
+│   └── start-all-nodes.ps1
+├── DistributedChatMesh.sln
+├── README.md
+└── .gitignore
+```
+
+## Si të ekzekutohet projekti
+
+Hape PowerShell dhe kalo te folderi `scripts`:
 
 ```powershell
 cd C:\Users\W11\OneDrive\Desktop\DistributedChatMesh\scripts
+```
+
+Lejo ekzekutimin e skriptave vetëm për sesionin aktual:
+
+```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Për ta nisur Node A:
+
+```powershell
 .\run-node-a.ps1
 ```
 
-Hap edhe 2 terminala tjerë:
+Hap edhe dy terminale të tjera dhe nise Node B dhe Node C:
 
 ```powershell
 .\run-node-b.ps1
+```
+
+```powershell
 .\run-node-c.ps1
 ```
 
-Ose me i hap të gjitha menjëherë:
+Ose mund t’i nisësh të gjitha node-t menjëherë me:
 
 ```powershell
 .\start-all-nodes.ps1
 ```
 
-Pastaj hape në browser:
+Pastaj hape aplikacionin në browser:
 
-- http://localhost:5001
-- http://localhost:5002
-- http://localhost:5003
+```text
+http://localhost:5001
+http://localhost:5002
+http://localhost:5003
+```
 
-## Çka plotëson
+## Funksionalitetet kryesore
 
-1. **3 Node mesh TCP**: A, B, C kanë TCP ports 6001/6002/6003 dhe logojnë topologjinë A<->B, A<->C, B<->C.
-2. **Web client**: login, join room, chat real-time, listë userësh online, round-robin A→B→C.
-3. **Flooding pa duplikime**: çdo mesazh ka ID dhe `Seen` map. Log-u tregon path p.sh. `A->B->C`.
-4. **Consistent hashing**: 50 virtual nodes për Node, room→responsible node në panel.
-5. **Failure Node B**: mbylle terminalin B, A/C logojnë DOWN dhe flooding e skip-on B.
-6. **Anti-entropy**: çdo 10 sekonda dhe manual button; Node i rikthyer merr historikun e munguar.
-7. **Rate limit**: max 20 messages/sec/user dhe max 100 WebSocket connections/node.
-8. **Stress test**: button “Stress 15 userë / 5 dhoma”; logon threads dhe sequence.
-9. **Network partition**: button “Network partition C / 20s”; C izolohet nga A/B, pastaj sync.
-10. **Teori**: shih dokumentin Word në `docs`.
+### 1. Mesh TCP Network
 
-## Çka me tregu në video
+Aplikacioni krijon 3 node që komunikojnë nëpërmjet TCP ports:
 
-1. Starto Node A/B/C.
-2. Hape 4 tabs me user1/user2 në room1 dhe user3/user4 në room2.
-3. Dërgo mesazh dhe trego log-un `flooding ... A->B->C`.
-4. Kliko “5 dhoma + hashing”.
-5. Mbylle Node B, dërgo mesazh, trego `peer B DOWN` dhe route-around.
-6. Startoje B prapë dhe prit `anti-entropy sync completed`.
-7. Kliko “Test rate-limit”.
-8. Kliko “Stress 15 userë / 5 dhoma”.
-9. Kliko “Network partition C / 20s” dhe pas 20 sekondave trego sync.
+```text
+Node A → 6001
+Node B → 6002
+Node C → 6003
+```
+
+Topologjia e rrjetit është mesh:
+
+```text
+A <-> B
+A <-> C
+B <-> C
+```
+
+### 2. Web Client Real-Time
+
+Klienti web mundëson:
+
+* login të përdoruesit;
+* zgjedhjen e dhomës;
+* dërgim dhe pranim të mesazheve në kohë reale;
+* listë të përdoruesve online;
+* shpërndarje të kërkesave me round-robin ndërmjet A, B dhe C.
+
+### 3. Flooding pa duplikime
+
+Çdo mesazh ka një ID unike. Node-t mbajnë një `Seen` map për të shmangur përsëritjen e mesazheve.
+
+Në log mund të shihet rruga e mesazhit, për shembull:
+
+```text
+A -> B -> C
+```
+
+### 4. Consistent Hashing
+
+Projekti përdor consistent hashing me 50 virtual nodes për çdo node. Çdo room caktohet te një responsible node.
+
+Paneli i aplikacionit tregon se cili node është përgjegjës për secilën room.
+
+### 5. Failure Handling
+
+Nëse Node B mbyllet, Node A dhe Node C e detektojnë si të padisponueshëm dhe e shmangin gjatë komunikimit.
+
+Në log shfaqet:
+
+```text
+peer B DOWN
+```
+
+Pas rikthimit të Node B, sistemi vazhdon sinkronizimin.
+
+### 6. Anti-Entropy Synchronization
+
+Sinkronizimi anti-entropy ndodh automatikisht çdo 10 sekonda. Ekziston edhe buton manual për ta aktivizuar sinkronizimin.
+
+Kur një node rikthehet pas dështimit, ai merr mesazhet që i kanë munguar.
+
+### 7. Rate Limiting
+
+Sistemi kufizon:
+
+```text
+20 messages/sec/user
+100 WebSocket connections/node
+```
+
+Kjo ndihmon në mbrojtjen e sistemit nga ngarkesa e tepërt.
+
+### 8. Stress Test
+
+Projekti përmban test simulues:
+
+```text
+Stress 15 users / 5 rooms
+```
+
+Ky test krijon ngarkesë artificiale dhe shfaq në log mënyrën se si sistemi i përballon mesazhet dhe lidhjet e shumta.
+
+### 9. Network Partition
+
+Butoni:
+
+```text
+Network partition C / 20s
+```
+
+izolon përkohësisht Node C nga Node A dhe Node B. Pas 20 sekondave, lidhja rikthehet dhe sistemi kryen sinkronizim.
+
+## Çka mund të demonstrohet
+
+Për demonstrim të projektit mund të ndiqen këta hapa:
+
+1. Starto Node A, Node B dhe Node C.
+2. Hape aplikacionin në disa browser tabs.
+3. Kyçu me disa përdorues të ndryshëm.
+4. Hyr në dhoma të ndryshme chat-i.
+5. Dërgo mesazhe dhe trego flooding path në log.
+6. Testo consistent hashing me disa dhoma.
+7. Mbylle Node B dhe trego failure detection.
+8. Startoje Node B përsëri dhe trego anti-entropy sync.
+9. Testo rate limit.
+10. Ekzekuto stress test.
+11. Simulo network partition për Node C dhe trego sinkronizimin pas rikthimit.
+
+## Përmbledhje
+
+Ky projekt demonstron në mënyrë praktike disa koncepte të rëndësishme të sistemeve të shpërndara. Ai kombinon komunikimin TCP ndërmjet node-ve me komunikim WebSocket për klientët web, duke ofruar një shembull funksional të një sistemi chat të shpërndarë në rrjet mesh.
